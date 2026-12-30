@@ -965,25 +965,13 @@ r_aescnf( VOID )
 *sk_tonext( ptr )
 	REG BYTE	*ptr;
 {
-	while( *ptr )
-	{
-	  if ( ( *ptr == 0x0D ) || ( *ptr == 0xA ) )
-	  {
-	    ptr += 1;
-	    if ( *ptr )
-	    {
-	      if ( ( *ptr == 0x0D ) || ( *ptr == 0xA ) )
-	      {
-	        ptr += 1;
-	        break;
-	      }
-	    }
-	    else
-	      break;
-	  }
+	while( *ptr && ( *ptr != 0x0D ) && ( *ptr != 0x0A ) )
 	  ptr++;
-	}
-	
+
+				/* CR/LF, LF or CR, and any blank lines	*/
+	while( ( *ptr == 0x0D ) || ( *ptr == 0x0A ) )
+	  ptr++;
+
 	return( ptr );
 }
 
@@ -997,7 +985,9 @@ s_aescnf( name, function )
 	WORD	(*function)( BYTE * );
 {
 	BYTE	*addr;
+	BYTE	*src;
 	BYTE	*dest;
+	WORD	len;
 	WORD	ret;
 
 	ret = FALSE;
@@ -1010,10 +1000,15 @@ s_aescnf( name, function )
 	    {
 	      if ( nstrcmp( name, &addr ) )
 	      {
-	        dest = strscn( addr, &D.g_loc1[0], 0x0D );
-	        if ( *(dest - 1 ) == 0x0A )
-		  dest--;
-	
+				/* copy one line, cut to fit the buffer	*/
+	        src = addr;
+	        dest = &D.g_loc1[0];
+	        len = sizeof( D.g_loc1 ) - 1;
+	        while ( *src && ( *src != 0x0D ) && ( *src != 0x0A ) && len )
+	        {
+	          *dest++ = *src++;
+	          len--;
+	        }
 	        *dest = 0;
 	        ret = (*function)( &D.g_loc1[0] );
 	      }
